@@ -1,6 +1,5 @@
-import { httpsCallable } from "firebase/functions";
-import { functions } from "../../firebase.js";
 import type { Auth } from "firebase/auth";
+import { callBackend, isApiBackendEnabled } from "../backend.js";
 import {
   collection,
   doc,
@@ -41,6 +40,9 @@ export async function resubmitClaim(
     rejectionReason: null,
     updatedAt: serverTimestamp(),
   });
+  if (isApiBackendEnabled()) {
+    void callBackend("notifyClaimReview", { claimId }).catch(() => undefined);
+  }
 }
 
 export async function createClaim(
@@ -49,8 +51,8 @@ export async function createClaim(
   input: CreateClaimInput,
 ): Promise<string> {
   if (!auth.currentUser) throw new Error("User is not authenticated.");
-  const result = await httpsCallable<CreateClaimInput, { claimId: string }>(functions, "submitClaim")(input);
-  return result.data.claimId;
+  const result = await callBackend<CreateClaimInput, { claimId: string }>("submitClaim", input);
+  return result.claimId;
 }
 export async function getClaim(
   db: Firestore,
@@ -118,9 +120,9 @@ export async function reviewClaim(
   verification?: { identityChecked: boolean; ownershipChecked: boolean; note: string },
 ): Promise<void> {
   if (!auth.currentUser) throw new Error("User is not authenticated.");
-  await httpsCallable(functions, "reviewItemClaim")({ claimId, status, rejectionReason: rejectionReason ?? null, matchId: matchId ?? null, verification: verification ?? null });
+  await callBackend("reviewItemClaim", { claimId, status, rejectionReason: rejectionReason ?? null, matchId: matchId ?? null, verification: verification ?? null });
 }
 
 export async function confirmReturn(claimId: string, matchId?: string): Promise<void> {
-  await httpsCallable(functions, "confirmItemReturn")({ claimId, matchId: matchId ?? null });
+  await callBackend("confirmItemReturn", { claimId, matchId: matchId ?? null });
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { httpsCallable } from "firebase/functions";
-import { auth, db, functions } from "../../firebase.js";
+import { auth, db } from "../../firebase.js";
+import { callBackend } from "../../services/backend.js";
 
 type Conversation = { id: string; itemName: string; ownerId: string; finderId: string; closed: boolean };
 type Message = { id: string; senderId: string; text: string; createdAt?: { toDate(): Date } };
@@ -43,7 +43,7 @@ function Chat({ conversation }: { conversation: Conversation }) {
     setSending(true); setError("");
     if (!pending.current || pending.current.text !== text.trim()) pending.current = { messageId: crypto.randomUUID(), text: text.trim() };
     try {
-      await httpsCallable(functions, "sendChatMessage")({ claimId: conversation.id, ...pending.current });
+      await callBackend("sendChatMessage", { claimId: conversation.id, ...pending.current });
       setText(""); pending.current = null;
     } catch (failure) { setError(errorText(failure)); }
     finally { setSending(false); }
@@ -52,9 +52,9 @@ function Chat({ conversation }: { conversation: Conversation }) {
     setCalling(true); setContactNotice(""); setSharedPhone(null);
     const current = generation.current;
     try {
-      const result = await httpsCallable<{ claimId: string }, { phone: string | null }>(functions, "getChatContact")({ claimId: conversation.id });
+      const data = await callBackend<{ claimId: string }, { phone: string | null }>("getChatContact", { claimId: conversation.id });
       if (current !== generation.current) return;
-      if (result.data.phone && /^\+[1-9]\d{7,14}$/.test(result.data.phone)) setSharedPhone(result.data.phone);
+      if (data.phone && /^\+[1-9]\d{7,14}$/.test(data.phone)) setSharedPhone(data.phone);
       else setContactNotice("The other person has not enabled phone sharing. Ask them in chat to open My phone sharing preferences, enter their number with country code, enable sharing, and save.");
     } catch (failure) { if (current === generation.current) setContactNotice(errorText(failure)); }
     finally { setCalling(false); }
@@ -112,7 +112,7 @@ export default function MessagesPage() {
     if (!uid) return;
     let active = true;
     setLoading(true); setError(""); setContactReady(false);
-    void httpsCallable(functions, "syncMyConversations")({}).catch(failure => { if (active) setError(errorText(failure)); });
+    void callBackend("syncMyConversations", {}).catch(failure => { if (active) setError(errorText(failure)); });
     const unsubscribe = onSnapshot(query(collection(db, "conversations"), where("participantIds", "array-contains", uid)), snapshot => {
       setConversations(snapshot.docs.map(item => ({ id: item.id, ...item.data() }) as Conversation)); setLoading(false);
     }, failure => { setError(errorText(failure)); setLoading(false); });
@@ -125,7 +125,7 @@ export default function MessagesPage() {
   async function save(event: FormEvent) {
     event.preventDefault(); setSaving(true); setNotice("");
     try {
-      await httpsCallable(functions, "saveContactPreferences")({ phone: phone.trim(), sharePhone });
+      await callBackend("saveContactPreferences", { phone: phone.trim(), sharePhone });
       setNotice("Contact preferences saved.");
     } catch (failure) { setNotice(errorText(failure)); }
     finally { setSaving(false); }

@@ -13,10 +13,11 @@ async function readImageSha256(tx: Transaction, imageUrl: unknown): Promise<stri
 }
 
 /** Read current reports inside the transaction, never stale trigger event data. */
-export async function reconcileMatch(lostItemId: string, foundItemId: string, existingId?: string): Promise<void> {
+export async function reconcileMatch(lostItemId: string, foundItemId: string, existingId?: string): Promise<string | null> {
   const db = getFirestore();
   const matchId = existingId ?? `match_${lostItemId}_${foundItemId}`;
   const ref = db.collection("matches").doc(matchId);
+  let createdMatchId: string | null = null;
   await db.runTransaction(async (tx) => {
     const lostSnap = await tx.get(db.collection("lostItems").doc(lostItemId));
     const foundSnap = await tx.get(db.collection("foundItems").doc(foundItemId));
@@ -37,15 +38,17 @@ export async function reconcileMatch(lostItemId: string, foundItemId: string, ex
       if (status !== "pending") return;
       tx.create(ref, { id: matchId, lostItemId, foundItemId, ...result, status,
         createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      createdMatchId = matchId;
     } else if (existing.status !== status || existing.score !== result.score ||
       existing.imageMatch !== result.imageMatch ||
       JSON.stringify(existing.matchingFactors) !== JSON.stringify(result.matchingFactors)) {
       tx.update(ref, { ...result, status, updatedAt: FieldValue.serverTimestamp() });
     }
   });
+  return createdMatchId;
 }
 
-async function reconcileReport(kind: "lost" | "found", itemId: string): Promise<void> {
+export async function reconcileReport(kind: "lost" | "found", itemId: string): Promise<string[]> {
   const db = getFirestore();
   const ownCollection = kind === "lost" ? "lostItems" : "foundItems";
   const otherCollection = kind === "lost" ? "foundItems" : "lostItems";
@@ -55,6 +58,7 @@ async function reconcileReport(kind: "lost" | "found", itemId: string): Promise<
   const existing = await db.collection("matches").where(ownField, "==", itemId).get();
   const candidates = new Set<string>();
   const alreadyMatched = new Set<string>();
+  const createdMatchIds: string[] = [];
   for (const match of existing.docs) {
     const otherId = match.get(otherField) as string;
     alreadyMatched.add(otherId);
@@ -75,8 +79,10 @@ async function reconcileReport(kind: "lost" | "found", itemId: string): Promise<
     }
   }
   for (const otherId of candidates) {
-    await reconcileMatch(kind === "lost" ? itemId : otherId, kind === "lost" ? otherId : itemId);
+    const createdId = await reconcileMatch(kind === "lost" ? itemId : otherId, kind === "lost" ? otherId : itemId);
+    if (createdId) createdMatchIds.push(createdId);
   }
+  return createdMatchIds;
 }
 
 function matchingChanged(before: DocumentData, after: DocumentData, location: string) {

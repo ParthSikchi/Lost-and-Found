@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { collection, getDocs, query, where } from "firebase/firestore";
-import { httpsCallable } from "firebase/functions";
-import { auth, db, functions } from "../../firebase.js";
+import { auth, db } from "../../firebase.js";
 import type { Claim } from "../../types/claim.js";
+import { callBackend } from "../../services/backend.js";
 import { confirmReturn, reviewClaim } from "../../services/firestore/claims.js";
 
 export function DisputeAction({ claim, onDone }: { claim: Claim; onDone(): void }) {
@@ -15,7 +15,7 @@ export function DisputeAction({ claim, onDone }: { claim: Claim; onDone(): void 
     <p>Reporting a dispute transfers review and return confirmation to an administrator.</p>
     <form onSubmit={async event => {
       event.preventDefault(); setBusy(true); setError("");
-      try { await httpsCallable(functions, "reportClaimDispute")({ claimId: claim.id, reason }); onDone(); }
+      try { await callBackend("reportClaimDispute", { claimId: claim.id, reason }); onDone(); }
       catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to report dispute."); }
       finally { setBusy(false); }
     }}>

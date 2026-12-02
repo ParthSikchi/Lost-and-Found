@@ -20,6 +20,7 @@ import type {
   UpdateLostItemInput,
 } from "../../types/lostItem.js";
 import { getAuthorizationContext } from "../authorizationContext.js";
+import { callBackend, isApiBackendEnabled } from "../backend.js";
 import { ServiceError, withDataLayerError } from "../serviceError.js";
 import {
   validateCreateLostItem,
@@ -54,6 +55,9 @@ export async function createLostItem(
   };
 
   await withDataLayerError(setDoc(newRef, itemData));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "lost", itemId: newRef.id }).catch(() => undefined);
+  }
   return newRef.id;
 }
 
@@ -91,6 +95,9 @@ export async function updateLostItem(
     ...allowedUpdates,
     updatedAt: serverTimestamp(),
   }));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "lost", itemId }).catch(() => undefined);
+  }
 }
 
 export async function archiveLostItem(db: Firestore, itemId: string): Promise<void> {
@@ -100,6 +107,9 @@ export async function archiveLostItem(db: Firestore, itemId: string): Promise<vo
     status: "archived",
     updatedAt: serverTimestamp(),
   }));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "lost", itemId }).catch(() => undefined);
+  }
 }
 
 export async function getMyLostItems(

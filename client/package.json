@@ -14,6 +14,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "cloud-based-smart-college-lost-found": "file:..",
     "firebase": "^12.18.0",
     "lucide-react": "^1.51.0",
     "react": "^19.2.8",

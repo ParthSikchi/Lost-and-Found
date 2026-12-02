@@ -20,6 +20,7 @@ import type {
   UpdateFoundItemInput,
 } from "../../types/foundItem.js";
 import { getAuthorizationContext } from "../authorizationContext.js";
+import { callBackend, isApiBackendEnabled } from "../backend.js";
 import { ServiceError, withDataLayerError } from "../serviceError.js";
 import {
   validateCreateFoundItem,
@@ -54,6 +55,9 @@ export async function createFoundItem(
   };
 
   await withDataLayerError(setDoc(newRef, itemData));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "found", itemId: newRef.id }).catch(() => undefined);
+  }
   return newRef.id;
 }
 
@@ -91,6 +95,9 @@ export async function updateFoundItem(
     ...allowedUpdates,
     updatedAt: serverTimestamp(),
   }));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "found", itemId }).catch(() => undefined);
+  }
 }
 
 export async function archiveFoundItem(db: Firestore, itemId: string): Promise<void> {
@@ -100,6 +107,9 @@ export async function archiveFoundItem(db: Firestore, itemId: string): Promise<v
     status: "archived",
     updatedAt: serverTimestamp(),
   }));
+  if (isApiBackendEnabled()) {
+    void callBackend("reconcileReport", { kind: "found", itemId }).catch(() => undefined);
+  }
 }
 
 export async function getMyFoundItems(

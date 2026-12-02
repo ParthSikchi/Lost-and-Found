@@ -1,4 +1,3 @@
-import { httpsCallable } from "firebase/functions";
 import {
   collection,
   getDocs,
@@ -9,6 +8,7 @@ import {
 import type { Functions } from "firebase/functions";
 
 import type { UserProfile } from "../../types/userProfile.js";
+import { callBackend } from "../backend.js";
 
 const COLLECTION_NAME = "users";
 
@@ -38,15 +38,9 @@ export async function setUserAdministrator(
   uid: string,
   isAdmin: boolean,
 ): Promise<SetAdministratorResponse> {
-  const setAdministrator = httpsCallable<
-    { uid: string; isAdmin: boolean },
-    SetAdministratorResponse
-  >(functions, "setAdministrator");
-
-  const result = await setAdministrator({
-    uid,
-    isAdmin,
-  });
-
-  return result.data;
+  return callBackend<{ uid: string; isAdmin: boolean }, SetAdministratorResponse>(
+    "setAdministrator",
+    { uid, isAdmin },
+    functions,
+  );
 }

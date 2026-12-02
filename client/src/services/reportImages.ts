@@ -1,5 +1,4 @@
-import { httpsCallable } from "firebase/functions";
-import { functions } from "../firebase.js";
+import { callBackend } from "./backend.js";
 
 export async function uploadReportPhoto(file: File): Promise<string> {
   const image = await new Promise<string>((resolve, reject) => {
@@ -8,6 +7,6 @@ export async function uploadReportPhoto(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("Unable to read this photo."));
     reader.readAsDataURL(file);
   });
-  const upload = httpsCallable<{ image: string }, { imageUrl: string }>(functions, "uploadReportImage");
-  return (await upload({ image })).data.imageUrl;
+  const result = await callBackend<{ image: string }, { imageUrl: string }>("uploadReportImage", { image });
+  return result.imageUrl;
 }

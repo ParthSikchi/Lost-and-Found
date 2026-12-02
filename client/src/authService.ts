@@ -8,9 +8,10 @@ import {
   type Auth,
   type User,
 } from "firebase/auth";
-import { httpsCallable, type Functions } from "firebase/functions";
+import type { Functions } from "firebase/functions";
 
 import { auth as defaultAuth, functions as defaultFunctions } from "./firebase.js";
+import { callBackend } from "./services/backend.js";
 
 export type AuthService = {
   readonly currentUser: User | null;
@@ -32,7 +33,6 @@ const REDIRECT_FALLBACK_CODES = new Set([
  */
 export function createAuthService(auth: Auth, functions: Functions): AuthService {
   const googleProvider = new GoogleAuthProvider();
-  const initializeProfile = httpsCallable(functions, "initializeProfile");
 
   return {
     get currentUser() {
@@ -61,7 +61,7 @@ export function createAuthService(auth: Auth, functions: Functions): AuthService
       return result?.user ?? null;
     },
     async initializeProfile() {
-      await initializeProfile();
+      await callBackend("initializeProfile", {}, functions);
     },
     signOut: () => signOut(auth),
   };

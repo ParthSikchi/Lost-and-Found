@@ -38,3 +38,7 @@ emulator-data/
 
 client/.test-build/
 !client/.env.production.example
+
+# Render Express server dependencies and build output
+server/node_modules/
+server/dist/

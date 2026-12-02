@@ -1,0 +1,25 @@
+{
+  "name": "cloud-lost-found-render-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "npm --prefix ../functions install && npm --prefix ../functions run build && tsc --project tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "cloud-based-smart-college-lost-found": "file:..",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^14.2.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
