@@ -32,6 +32,8 @@ services:
         source: /*
         destination: /index.html
     envVars:
+      - key: VITE_USE_FIREBASE_EMULATORS
+        value: "false"
       - key: VITE_API_URL
         sync: false
       - key: VITE_FIREBASE_API_KEY
