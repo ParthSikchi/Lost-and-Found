@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import cors from "cors";
 import express, { type Request, type Response } from "express";
-import { cert, getApps, initializeApp } from "firebase-admin/app";
-import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import type { DecodedIdToken } from "firebase-admin/auth";
 
+import { getAuth, getFirestore, initFirebaseAdmin } from "../../functions/lib/adminInit.js";
 import {
   confirmItemReturn,
   getChatContact,
@@ -21,17 +20,6 @@ import {
 import { notifyClaimReviewRecipients } from "../../functions/lib/claimNotifications.js";
 import { reconcileReport } from "../../functions/lib/matchingTriggers.js";
 import { handleMatchCreated } from "../../functions/lib/notificationTriggers.js";
-
-function initFirebaseAdmin(): void {
-  if (getApps().length > 0) return;
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
-  if (raw && raw.trim().length > 0) {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    initializeApp({ credential: cert(parsed) });
-    return;
-  }
-  initializeApp();
-}
 
 initFirebaseAdmin();
 
